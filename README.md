@@ -10,13 +10,19 @@ community, economics, food, sports, geography, history, and technology.
 Features
 --------
 
-- 3D universe of static embedding coordinates with a closer default camera and
-  subtle, labeled latent-dimension axes
-- Lexical-unit exploration and nearest-neighbour search
-- Cosine similarity comparisons
-- Vector-space analogy experiments
-- K-means semantic clustering
-- Contextual BERT embeddings
+- **Semantic universe:** Explore a 3D projection of 653 lexical units from a
+  152-sentence local corpus spanning 12 subject areas. The selected unit and
+  its five nearest neighbours are highlighted, and the axes zoom to that
+  neighbourhood; clear the selection to restore the full view.
+- **Lexical-unit explorer:** Find nearby units, adjust the number of
+  neighbours, inspect embedding dimensions, and view cluster membership.
+- **Similarity lab:** Compare two units with cosine similarity.
+- **Analogy lab:** Explore vector relationships with `A - B + C`.
+- **Semantic clusters:** Group units with K-means and inspect their 3D
+  projection.
+- **Contextual embedding lab:** Use BERT to compare a target unit across
+  sentences, visualize its contextual representations, and inspect movement
+  between contexts.
 
 Setup
 -----
@@ -37,6 +43,7 @@ Notes
 -----
 
 - The first run of the contextual lab may download the BERT model.
-- Static embeddings are generated from the local curated corpus. They are
-  intended for exploration and are less reliable than embeddings trained on a
-  much larger external corpus.
+- Static embeddings are generated locally from the curated corpus; they do not
+  use a pretrained static embedding model. Results are intended for
+  exploration and are less reliable than embeddings trained on a much larger
+  corpus.
