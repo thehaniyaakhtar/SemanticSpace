@@ -31,7 +31,7 @@ def prepare_embedding_data():
 
 
 # --------------------------------------------------
-# 2. CALCULATE SIMILARITY BETWEEN TWO WORDS
+# 2. CALCULATE SIMILARITY BETWEEN TWO LEXICAL UNITS
 # --------------------------------------------------
 
 def calculate_similarity(word1, word2):
@@ -42,10 +42,10 @@ def calculate_similarity(word1, word2):
     word2 = word2.lower().strip()
 
     if word1 not in word_to_index:
-        raise ValueError(f"Word not found: {word1}")
+        raise ValueError(f"Lexical unit not found: {word1}")
 
     if word2 not in word_to_index:
-        raise ValueError(f"Word not found: {word2}")
+        raise ValueError(f"Lexical unit not found: {word2}")
 
     index1 = word_to_index[word1]
     index2 = word_to_index[word2]
@@ -59,7 +59,7 @@ def calculate_similarity(word1, word2):
 
 
 # --------------------------------------------------
-# 3. FIND THE MOST SIMILAR WORDS
+# 3. FIND THE MOST SIMILAR LEXICAL UNITS
 # --------------------------------------------------
 
 def find_similar_words(target_word, top_n=5):
@@ -69,7 +69,7 @@ def find_similar_words(target_word, top_n=5):
     target_word = target_word.lower().strip()
 
     if target_word not in word_to_index:
-        raise ValueError(f"Word not found: {target_word}")
+        raise ValueError(f"Lexical unit not found: {target_word}")
 
     if top_n < 1:
         raise ValueError("top_n must be at least 1.")

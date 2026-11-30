@@ -224,7 +224,7 @@ words, vectors, word_to_index = get_word_data()
 # 4. SHARED PLOTLY DESIGN
 # ==========================================================
 
-def style_3d_figure(fig, height=650):
+def style_3d_figure(fig, height=900):
 
     fig.update_layout(
         template="plotly_dark",
@@ -262,8 +262,9 @@ def style_3d_figure(fig, height=650):
                 showbackground=False
             ),
             aspectmode="cube",
+            uirevision="lexis-figure",
             camera=dict(
-                eye=dict(x=1.6, y=1.6, z=1.25)
+                eye=dict(x=0.55, y=0.55, z=0.45)
             ),
         )
     )
@@ -287,7 +288,7 @@ st.markdown("""
 
 col1, col2, col3 = st.columns(3)
 
-col1.metric("WORDS IN UNIVERSE", len(vocabulary))
+col1.metric("LEXICAL UNITS", len(vocabulary))
 col2.metric("VECTOR DIMENSIONS", vectors.shape[1])
 col3.metric("LANGUAGE MODEL", "LEXIS / BERT")
 
@@ -330,7 +331,7 @@ with tabs[0]:
             Explore the universe of meaning.
         </div>
         <div style="color:#9da6c8;font-size:14px;">
-            Every particle is a word. Every position represents
+            Every particle is a lexical unit. Every position represents
             its location in the projected embedding space.
         </div>
     </div>
@@ -345,7 +346,7 @@ with tabs[0]:
     with control_col:
 
         search_word = st.selectbox(
-            "Find a word in the universe",
+            "Find a lexical unit in the universe",
             options=["None"] + vocabulary,
             key="universe_search"
         )
@@ -356,7 +357,7 @@ with tabs[0]:
         selected_neighbours = find_similar_words(search_word, 5)
 
     # ------------------------------------------------------
-    # WORD COORDINATES
+    # LEXICAL UNIT COORDINATES
     # ------------------------------------------------------
 
     x = np.array([r["x"] for r in records], dtype=float)
@@ -381,7 +382,7 @@ with tabs[0]:
 
     # ------------------------------------------------------
     # BACKGROUND STARFIELD
-    # Decorative particles only. They are NOT word embeddings.
+    # Decorative particles only. They are NOT lexical-unit embeddings.
     # ------------------------------------------------------
 
     rng = np.random.default_rng(42)
@@ -424,7 +425,7 @@ with tabs[0]:
     )
 
     # ------------------------------------------------------
-    # BASE WORD PARTICLES
+    # BASE LEXICAL UNIT PARTICLES
     # ------------------------------------------------------
 
     # Outer glow
@@ -461,14 +462,14 @@ with tabs[0]:
         )
     )
 
-    # Main word particles
+    # Main lexical-unit particles
     fig.add_trace(
         go.Scatter3d(
             x=x,
             y=y,
             z=z,
             mode="markers",
-            name="Words",
+            name="Lexical units",
             text=labels,
             hovertemplate=(
                 "<b style='color:#8feaff'>%{text}</b>"
@@ -488,8 +489,10 @@ with tabs[0]:
     )
 
     # ------------------------------------------------------
-    # SELECTED WORD AND NEIGHBOURS
+    # SELECTED LEXICAL UNIT AND NEIGHBOURS
     # ------------------------------------------------------
+
+    focus_ranges = {}
 
     if search_word != "None":
 
@@ -507,7 +510,33 @@ with tabs[0]:
             if r["word"] == search_word
         )
 
-        # Connection lines between selected word and neighbours
+        focus_records = [selected_record] + neighbour_records
+        coordinate_spans = {
+            "x": x_range,
+            "y": y_range,
+            "z": z_range
+        }
+
+        for axis in ("x", "y", "z"):
+            values = np.array(
+                [record[axis] for record in focus_records],
+                dtype=float
+            )
+            span = max(
+                float(np.ptp(values)),
+                coordinate_spans[axis] * 0.05,
+                1e-6
+            )
+            padding = max(
+                span * 0.5,
+                coordinate_spans[axis] * 0.015
+            )
+            focus_ranges[axis] = [
+                float(values.min() - padding),
+                float(values.max() + padding)
+            ]
+
+        # Connection lines between selected lexical unit and neighbours
         for neighbour in neighbour_records:
 
             fig.add_trace(
@@ -577,7 +606,7 @@ with tabs[0]:
             )
         )
 
-        # Selected word outer glow
+        # Selected lexical-unit outer glow
         fig.add_trace(
             go.Scatter3d(
                 x=[selected_record["x"]],
@@ -594,14 +623,14 @@ with tabs[0]:
             )
         )
 
-        # Selected word core
+        # Selected lexical-unit core
         fig.add_trace(
             go.Scatter3d(
                 x=[selected_record["x"]],
                 y=[selected_record["y"]],
                 z=[selected_record["z"]],
                 mode="markers+text",
-                name="Selected word",
+                name="Selected lexical unit",
                 text=[search_word],
                 textposition="top center",
                 textfont=dict(
@@ -651,40 +680,57 @@ with tabs[0]:
         scene=dict(
             bgcolor="rgba(0,0,0,0)",
             aspectmode="data",
+            uirevision=f"lexis-universe-{search_word}",
             camera=dict(
                 eye=dict(
-                    x=1.5,
-                    y=1.5,
-                    z=1.15
+                    x=0.7,
+                    y=0.7,
+                    z=0.55
                 )
             ),
 
-            # Hide the mathematical box and grid.
+            # Keep orientation cues subtle; the projected dimensions are
+            # arbitrary and should not be read as interpretable quantities.
             xaxis=dict(
-                visible=False,
+                visible=True,
+                title="Latent dimension 1",
+                range=focus_ranges.get("x"),
                 showbackground=False,
-                showgrid=False,
+                showgrid=True,
+                gridcolor="rgba(117,137,194,0.12)",
                 zeroline=False,
                 showticklabels=False,
-                title=""
+                showline=True,
+                linecolor="rgba(151,145,255,0.28)",
+                ticks=""
             ),
 
             yaxis=dict(
-                visible=False,
+                visible=True,
+                title="Latent dimension 2",
+                range=focus_ranges.get("y"),
                 showbackground=False,
-                showgrid=False,
+                showgrid=True,
+                gridcolor="rgba(117,137,194,0.12)",
                 zeroline=False,
                 showticklabels=False,
-                title=""
+                showline=True,
+                linecolor="rgba(151,145,255,0.28)",
+                ticks=""
             ),
 
             zaxis=dict(
-                visible=False,
+                visible=True,
+                title="Latent dimension 3",
+                range=focus_ranges.get("z"),
                 showbackground=False,
-                showgrid=False,
+                showgrid=True,
+                gridcolor="rgba(117,137,194,0.12)",
                 zeroline=False,
                 showticklabels=False,
-                title=""
+                showline=True,
+                linecolor="rgba(151,145,255,0.28)",
+                ticks=""
             )
         )
     )
@@ -714,12 +760,12 @@ with tabs[0]:
     )
 
     # ------------------------------------------------------
-    # SELECTED WORD INFORMATION
+    # SELECTED LEXICAL UNIT INFORMATION
     # ------------------------------------------------------
 
     if search_word != "None":
 
-        st.markdown("### ✦ Your selected word")
+        st.markdown("### ✦ Your selected lexical unit")
 
         st.markdown(
             f"""
@@ -774,18 +820,24 @@ with tabs[0]:
             text-align:center;
             color:#8d9abf;
             padding:15px;">
-            ✦ Select a word above to reveal its semantic connections.
+            ✦ Select a lexical unit above to reveal its semantic connections.
         </div>
         """, unsafe_allow_html=True)
 
     st.caption(
-        "The starfield is decorative. Word particles retain their "
+        "The starfield is decorative. Lexical-unit particles retain their "
         "original projected embedding coordinates. "
-        "Cosine similarity is calculated in the original vector space."
+        "Cosine similarity is calculated in the original vector space. "
+        + (
+            "The axes are framed around the selected unit and its nearest "
+            "neighbors; clear the selection to restore the full view."
+            if search_word != "None"
+            else "Select a unit to zoom into its nearest semantic neighbors."
+        )
     )
 
 # ==========================================================
-# TAB 2 — WORD EXPLORER
+# TAB 2 — LEXICAL UNIT EXPLORER
 # ==========================================================
 
 with tabs[1]:
@@ -793,15 +845,15 @@ with tabs[1]:
     st.markdown('<div class="section-label">02 / Investigate</div>',
                 unsafe_allow_html=True)
 
-    st.header("Word Explorer")
+    st.header("Lexical Unit Explorer")
 
     st.write(
-        "Investigate a word's representation and discover "
-        "which other words occupy nearby semantic space."
+        "Investigate a lexical unit's representation and discover "
+        "which other units occupy nearby semantic space."
     )
 
     target_word = st.selectbox(
-        "Choose a word",
+        "Choose a lexical unit",
         vocabulary,
         key="explorer_word"
     )
@@ -813,7 +865,7 @@ with tabs[1]:
         value=5
     )
 
-    if st.button("Explore word", key="explore_button"):
+    if st.button("Explore lexical unit", key="explore_button"):
 
         try:
 
@@ -870,7 +922,7 @@ with tabs[2]:
     st.header("Similarity Lab")
 
     st.write(
-        "Measure how closely two words are represented "
+        "Measure how closely two lexical units are represented "
         "in the embedding space."
     )
 
@@ -879,7 +931,7 @@ with tabs[2]:
     with col1:
 
         word1 = st.selectbox(
-            "First word",
+            "First lexical unit",
             vocabulary,
             key="similarity_word1"
         )
@@ -887,7 +939,7 @@ with tabs[2]:
     with col2:
 
         word2 = st.selectbox(
-            "Second word",
+            "Second lexical unit",
             vocabulary,
             index=min(1, len(vocabulary) - 1),
             key="similarity_word2"
@@ -904,7 +956,7 @@ with tabs[2]:
             col1, col2 = st.columns(2)
 
             col1.metric("Cosine similarity", f"{score:.4f}")
-            col2.metric("Compared words", f"{word1} ↔ {word2}")
+            col2.metric("Compared units", f"{word1} ↔ {word2}")
 
             st.progress(
                 float(np.clip((score + 1) / 2, 0, 1))
@@ -931,7 +983,7 @@ with tabs[3]:
     st.header("Analogy Lab")
 
     st.write(
-        "Explore relationships between words using vector arithmetic."
+        "Explore relationships between lexical units using vector arithmetic."
     )
 
     st.latex(r"A - B + C = ?")
@@ -941,7 +993,7 @@ with tabs[3]:
     with col1:
 
         analogy_a = st.selectbox(
-            "Word A",
+            "Lexical unit A",
             vocabulary,
             key="analogy_a"
         )
@@ -949,7 +1001,7 @@ with tabs[3]:
     with col2:
 
         analogy_b = st.selectbox(
-            "Word B",
+            "Lexical unit B",
             vocabulary,
             key="analogy_b"
         )
@@ -957,7 +1009,7 @@ with tabs[3]:
     with col3:
 
         analogy_c = st.selectbox(
-            "Word C",
+            "Lexical unit C",
             vocabulary,
             key="analogy_c"
         )
@@ -1002,7 +1054,7 @@ with tabs[4]:
     st.header("Semantic Clusters")
 
     st.write(
-        "Discover groups of words that share similar "
+        "Discover groups of lexical units that share similar "
         "representations in the embedding space."
     )
 
@@ -1021,13 +1073,13 @@ with tabs[4]:
                 number_of_clusters
             )
 
-            st.markdown("### Discovered word groups")
+            st.markdown("### Discovered lexical-unit groups")
 
             for cluster_number, cluster_words_list in clusters.items():
 
                 with st.expander(
                     f"Cluster {cluster_number + 1} "
-                    f"({len(cluster_words_list)} words)"
+                    f"({len(cluster_words_list)} units)"
                 ):
 
                     st.write(", ".join(cluster_words_list))
@@ -1101,7 +1153,7 @@ with tabs[5]:
     st.header("Contextual Embedding Lab")
 
     st.write(
-        "Explore how the representation of a word changes "
+        "Explore how the representation of a lexical unit changes "
         "depending on the sentence in which it appears."
     )
 
@@ -1111,7 +1163,7 @@ with tabs[5]:
     )
 
     target_context_word = st.text_input(
-        "Target word",
+        "Target lexical unit",
         value="bank"
     )
 
@@ -1141,7 +1193,7 @@ with tabs[5]:
 
         elif not target_context_word.strip():
 
-            st.error("Please enter a target word.")
+            st.error("Please enter a target lexical unit.")
 
         else:
 
@@ -1275,24 +1327,22 @@ with tabs[5]:
 
 
 
-# ==========================================================
+# ==================================================
 # LEXIS BRAND FOOTER
-# ==========================================================
+# ==================================================
 
-st.markdown("""
+st.html("""
 <div style="
     margin-top: 55px;
-    padding: 35px 10px;
+    padding: 28px 10px;
     border-top: 1px solid rgba(169,154,255,0.2);
     text-align: center;
-    background: transparent;
 ">
     <div style="
         font-family: 'Space Grotesk', sans-serif;
-        font-size: 27px;
+        font-size: 25px;
         font-weight: 700;
         color: #a99aff;
-        letter-spacing: 2px;
     ">
         LEXIS ✦
     </div>
@@ -1300,7 +1350,7 @@ st.markdown("""
     <div style="
         color: #a0a8c8;
         font-size: 14px;
-        margin-top: 9px;
+        margin-top: 7px;
     ">
         An Interactive Universe of Language
     </div>
@@ -1308,9 +1358,9 @@ st.markdown("""
     <div style="
         color: #68718f;
         font-size: 11px;
-        margin-top: 14px;
+        margin-top: 13px;
     ">
         Built with Python · Streamlit · BERT · Plotly
     </div>
 </div>
-""", unsafe_allow_html=True)
+""")

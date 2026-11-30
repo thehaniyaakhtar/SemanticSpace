@@ -52,7 +52,7 @@ def get_contextual_embedding(sentence, target_word):
 
     if not target_positions:
         raise ValueError(
-            f"Target word '{target_word}' not found in sentence."
+            f"Lexical unit '{target_word}' not found in sentence."
         )
 
     # Generate contextual representations
@@ -119,7 +119,7 @@ def contextual_similarity(sentence1, sentence2, target_word):
 
 
 # --------------------------------
-# 5. Compare word representations
+# 5. Compare lexical-unit representations
 # --------------------------------
 
 def analyze_contexts(sentence1, sentence2, target_word):

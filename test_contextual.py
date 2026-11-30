@@ -17,7 +17,7 @@ result = analyze_contexts(
 
 print("\n========== LEXIS CONTEXTUAL ANALYSIS ==========")
 
-print("\nTarget word:", result["target_word"])
+print("\nTarget lexical unit:", result["target_word"])
 
 print("\nContext 1:", result["sentence_1"])
 print("Context 2:", result["sentence_2"])

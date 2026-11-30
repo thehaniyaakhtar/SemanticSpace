@@ -28,15 +28,15 @@ print("BERT model loaded successfully!")
 
 
 # --------------------------------------------------
-# 2. EXTRACT CONTEXTUAL WORD EMBEDDING
+# 2. EXTRACT CONTEXTUAL LEXICAL-UNIT EMBEDDING
 # --------------------------------------------------
 
 def get_contextual_embedding(sentence, target_word, occurrence=0):
     """
-    Extracts the contextual embedding of a target word
+    Extracts the contextual embedding of a target lexical unit.
     from a sentence using pretrained BERT.
 
-    If the target word appears more than once, occurrence
+    If the target lexical unit appears more than once, occurrence
     selects which appearance to extract (starting at 0).
 
     Returns:
@@ -46,9 +46,9 @@ def get_contextual_embedding(sentence, target_word, occurrence=0):
     target_word = target_word.lower().strip()
 
     if not target_word:
-        raise ValueError("Target word cannot be empty.")
+        raise ValueError("Target lexical unit cannot be empty.")
 
-    # Find exact occurrences of the target word.
+    # Find exact occurrences of the target lexical unit.
     matches = list(
         re.finditer(
             rf"\b{re.escape(target_word)}\b",
@@ -59,7 +59,7 @@ def get_contextual_embedding(sentence, target_word, occurrence=0):
 
     if not matches:
         raise ValueError(
-            f"Target word '{target_word}' was not found in the sentence."
+            f"Lexical unit '{target_word}' was not found in the sentence."
         )
 
     if occurrence < 0 or occurrence >= len(matches):
@@ -68,7 +68,7 @@ def get_contextual_embedding(sentence, target_word, occurrence=0):
             f"Found {len(matches)} occurrence(s)."
         )
 
-    # Locate the selected word in the original sentence.
+    # Locate the selected lexical unit in the original sentence.
     start, end = matches[occurrence].span()
 
     # Tokenize while preserving character offsets.
@@ -82,7 +82,7 @@ def get_contextual_embedding(sentence, target_word, occurrence=0):
 
     offset_mapping = inputs.pop("offset_mapping")[0]
 
-    # Check whether the target word was truncated.
+    # Check whether the target lexical unit was truncated.
     target_positions = []
 
     for index, (token_start, token_end) in enumerate(
@@ -99,7 +99,7 @@ def get_contextual_embedding(sentence, target_word, occurrence=0):
 
     if not target_positions:
         raise ValueError(
-            "The target word could not be located in BERT's tokens. "
+            "The target lexical unit could not be located in BERT's tokens. "
             "It may have been truncated or tokenized unexpectedly."
         )
 
@@ -111,10 +111,10 @@ def get_contextual_embedding(sentence, target_word, occurrence=0):
     # Shape = (sequence length, 768)
     hidden_states = outputs.last_hidden_state[0]
 
-    # Extract all subword vectors belonging to the target word.
+    # Extract all subword vectors belonging to the target lexical unit.
     target_vectors = hidden_states[target_positions]
 
-    # Average subword vectors to create one word representation.
+    # Average subword vectors to create one lexical-unit representation.
     word_embedding = target_vectors.mean(dim=0)
 
     return word_embedding.cpu().numpy()
@@ -126,7 +126,7 @@ def get_contextual_embedding(sentence, target_word, occurrence=0):
 
 def compare_contexts(sentence1, sentence2, target_word):
     """
-    Extracts the same target word from two sentences
+    Extracts the same target lexical unit from two sentences.
     and compares their contextual embeddings.
     """
 
@@ -167,7 +167,7 @@ def compare_contexts(sentence1, sentence2, target_word):
 def contextual_similarity(sentence1, sentence2, target_word):
     """
     Returns only the cosine similarity between
-    the contextual representations of a word.
+    the contextual representations of a lexical unit.
     """
 
     result = compare_contexts(
@@ -185,7 +185,7 @@ def contextual_similarity(sentence1, sentence2, target_word):
 
 def analyze_contexts(sentence1, sentence2, target_word):
     """
-    Analyzes a word appearing in two different contexts.
+    Analyzes a lexical unit appearing in two different contexts.
 
     Returns both embeddings, cosine similarity,
     and Euclidean distance.
@@ -220,7 +220,7 @@ if __name__ == "__main__":
         target_word
     )
 
-    print("Target word:", target_word)
+    print("Target lexical unit:", target_word)
 
     print(
         "Cosine similarity:",

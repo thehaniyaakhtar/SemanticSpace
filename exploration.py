@@ -16,7 +16,7 @@ def explore_word(target_word, top_n=5, n_clusters=5):
 
     if target_word not in word_to_index:
         raise ValueError(
-            f"Word not found: {target_word}"
+            f"Lexical unit not found: {target_word}"
         )
 
     # Find similar words

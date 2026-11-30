@@ -6,7 +6,7 @@ clusters, model, vectors = cluster_words(
     n_clusters=5
 )
 
-print("\n========== LEXIS WORD CLUSTERS ==========")
+print("\n========== LEXIS LEXICAL UNIT CLUSTERS ==========")
 
 for cluster_number, words in sorted(clusters.items()):
 
@@ -16,6 +16,6 @@ for cluster_number, words in sorted(clusters.items()):
 
 print("\nTotal clusters:", len(clusters))
 
-print("Total words:", sum(len(words) for words in clusters.values()))
+print("Total lexical units:", sum(len(words) for words in clusters.values()))
 
 print("\n=========================================")

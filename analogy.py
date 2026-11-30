@@ -15,7 +15,7 @@ def find_analogy(word_a, word_b, word_c, top_n=5):
 
     for word in input_words:
         if word not in word_to_index:
-            raise ValueError(f"Word not found in vocabulary: {word}")
+            raise ValueError(f"Lexical unit not found in vocabulary: {word}")
 
     if top_n < 1:
         raise ValueError("top_n must be at least 1.")
