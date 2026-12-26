@@ -1,0 +1,8 @@
+# The page is designed dark. Without this, visitors whose device is in light mode
+# get dark chart labels on a dark background.
+[theme]
+base = "dark"
+primaryColor = "#a69bff"
+backgroundColor = "#080b17"
+secondaryBackgroundColor = "#151c35"
+textColor = "#edf0ff"
