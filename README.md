@@ -1,5 +1,5 @@
-Lexis
-=====
+Lexis (SemanticSpace)
+=====================
 
 Lexis is an interactive semantic-space explorer built with Python, Streamlit,
 Plotly, scikit-learn, PyTorch, and BERT. It visualizes lexical units, their
@@ -7,35 +7,48 @@ similarities, clusters, analogies, and contextual representations. Its local
 curated corpus spans education, health, science, the environment, arts,
 community, economics, food, sports, geography, history, and technology.
 
+Try it: https://thehaniyaakhtar-semanticspace-app-2gltac.streamlit.app/
+
 Features
 --------
 
-- **Semantic universe:** Explore a 3D projection of 653 lexical units from a
-  152-sentence local corpus spanning 12 subject areas. The selected unit and
-  its five nearest neighbours are highlighted, and the axes zoom to that
-  neighbourhood; clear the selection to restore the full view.
-- **Lexical-unit explorer:** Find nearby units, adjust the number of
-  neighbours, inspect embedding dimensions, and view cluster membership.
-- **Similarity lab:** Compare two units with cosine similarity.
-- **Analogy lab:** Explore vector relationships with `A - B + C`.
-- **Semantic clusters:** Group units with K-means and inspect their 3D
-  projection.
-- **Contextual embedding lab:** Use BERT to compare a target unit across
-  sentences, visualize its contextual representations, and inspect movement
-  between contexts.
+- **Semantic universe:** a 3D map of 653 words. Choose one to zoom to it and its
+  five nearest neighbours.
+- **Explorer:** a word's neighbours and the group it belongs to.
+- **Similarity:** compare any two words.
+- **Analogy:** `king - man + woman` gives `queen`, learned from only 152 sentences.
+- **Clusters:** words grouped with K-means, each group named after its most
+  central words.
+- **Contextual lab:** see how BERT tells a river *bank* from a money *bank*, with
+  every pair of sentences compared.
+
+How it works
+------------
+
+The word vectors are built from scratch rather than downloaded:
+
+1. Count how often words appear near each other, with closer words counting more.
+2. Turn the counts into PPMI scores, which show when two words appear together
+   more than chance would suggest.
+3. Reduce them to 100 dimensions with SVD, and to 3 for the map.
+
+These vectors give each word one fixed position. BERT gives a word a different
+vector in every sentence, which is what the contextual lab shows.
 
 Setup
 -----
 
 Create or activate a Python environment, then install dependencies:
 
-```powershell
+```bash
+git clone https://github.com/thehaniyaakhtar/SemanticSpace.git
+cd SemanticSpace
 python -m pip install -r requirements.txt
 ```
 
 Run the application:
 
-```powershell
+```bash
 streamlit run app.py
 ```
 
@@ -47,3 +60,10 @@ Notes
   use a pretrained static embedding model. Results are intended for
   exploration and are less reliable than embeddings trained on a much larger
   corpus.
+
+Test
+----
+
+```bash
+python -m unittest discover -s tests
+```
