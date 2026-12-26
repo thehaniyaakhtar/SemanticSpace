@@ -7,7 +7,11 @@ similarities, clusters, analogies, and contextual representations. Its local
 curated corpus spans education, health, science, the environment, arts,
 community, economics, food, sports, geography, history, and technology.
 
-Try it: https://thehaniyaakhtar-semanticspace-app-2gltac.streamlit.app/
+**[Live demo](https://thehaniyaakhtar-semanticspace-app-2gltac.streamlit.app/)**
+
+**Built with:** Python, NumPy, scikit-learn, PyTorch, Hugging Face Transformers (BERT), Streamlit, Plotly
+
+![Analogy lab showing that king minus man plus woman is closest to queen](docs/screenshot.png)
 
 Features
 --------
