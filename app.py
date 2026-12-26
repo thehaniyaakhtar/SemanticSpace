@@ -220,6 +220,28 @@ def get_word_data():
 records, vocabulary, ppmi, reducer = get_static_data()
 words, vectors, word_to_index = get_word_data()
 
+def position(word):
+    """Where a word is in the list, so menus can open on a good example."""
+    return word_to_index.get(word, 0)
+
+
+@st.cache_data
+def get_clusters(count):
+    clusters, _, normalized_vectors = cluster_words(count)
+    # Name each group after the words closest to its centre.
+    names = {}
+    for number, members in clusters.items():
+        rows = normalized_vectors[[word_to_index[word] for word in members]]
+        nearest = np.argsort(-(rows @ rows.mean(axis=0)))[:3]
+        names[number] = ", ".join(members[index] for index in nearest)
+    return clusters, names
+
+
+CLUSTER_COLORS = [
+    "#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b",
+    "#0aac23", "#9887ef", "#eb6263", "#8fd3ff", "#b9bfd6",
+]
+
 # ==========================================================
 # 4. SHARED PLOTLY DESIGN
 # ==========================================================
@@ -264,7 +286,7 @@ def style_3d_figure(fig, height=900):
             aspectmode="cube",
             uirevision="lexis-figure",
             camera=dict(
-                eye=dict(x=0.55, y=0.55, z=0.45)
+                eye=dict(x=0.75, y=0.75, z=0.55)
             ),
         )
     )
@@ -683,9 +705,9 @@ with tabs[0]:
             uirevision=f"lexis-universe-{search_word}",
             camera=dict(
                 eye=dict(
-                    x=0.7,
-                    y=0.7,
-                    z=0.55
+                    x=1.05,
+                    y=1.05,
+                    z=0.8
                 )
             ),
 
@@ -739,19 +761,9 @@ with tabs[0]:
     # DISPLAY UNIVERSE
     # ------------------------------------------------------
 
-    st.markdown("""
-    <div style="
-        border:1px solid rgba(135,120,255,0.22);
-        border-radius:18px;
-        padding:5px;
-        background:rgba(10,12,30,0.45);
-        box-shadow:0 0 45px rgba(100,70,210,0.10);">
-    </div>
-    """, unsafe_allow_html=True)
-
     st.plotly_chart(
         fig,
-        use_container_width=True,
+        width="stretch",
         config={
             "displayModeBar": True,
             "scrollZoom": True,
@@ -855,6 +867,7 @@ with tabs[1]:
     target_word = st.selectbox(
         "Choose a lexical unit",
         vocabulary,
+        index=position("river"),
         key="explorer_word"
     )
 
@@ -865,7 +878,7 @@ with tabs[1]:
         value=5
     )
 
-    if st.button("Explore lexical unit", key="explore_button"):
+    if target_word:
 
         try:
 
@@ -933,6 +946,7 @@ with tabs[2]:
         word1 = st.selectbox(
             "First lexical unit",
             vocabulary,
+            index=position("king"),
             key="similarity_word1"
         )
 
@@ -941,11 +955,11 @@ with tabs[2]:
         word2 = st.selectbox(
             "Second lexical unit",
             vocabulary,
-            index=min(1, len(vocabulary) - 1),
+            index=position("queen"),
             key="similarity_word2"
         )
 
-    if st.button("Calculate similarity"):
+    if word1 and word2:
 
         try:
 
@@ -995,6 +1009,7 @@ with tabs[3]:
         analogy_a = st.selectbox(
             "Lexical unit A",
             vocabulary,
+            index=position("king"),
             key="analogy_a"
         )
 
@@ -1003,6 +1018,7 @@ with tabs[3]:
         analogy_b = st.selectbox(
             "Lexical unit B",
             vocabulary,
+            index=position("man"),
             key="analogy_b"
         )
 
@@ -1011,10 +1027,11 @@ with tabs[3]:
         analogy_c = st.selectbox(
             "Lexical unit C",
             vocabulary,
+            index=position("woman"),
             key="analogy_c"
         )
 
-    if st.button("Solve analogy"):
+    if analogy_a and analogy_b and analogy_c:
 
         try:
 
@@ -1025,7 +1042,9 @@ with tabs[3]:
                 top_n=5
             )
 
-            st.markdown("### Closest results")
+            st.markdown(
+                f"### {analogy_a} − {analogy_b} + {analogy_c} ≈ {results[0][0]}"
+            )
 
             for index, (word, score) in enumerate(results, 1):
 
@@ -1065,63 +1084,46 @@ with tabs[4]:
         value=5
     )
 
-    if st.button("Generate clusters"):
+    if number_of_clusters:
 
         try:
 
-            clusters, model, normalized_vectors = cluster_words(
-                number_of_clusters
-            )
+            clusters, cluster_names = get_clusters(number_of_clusters)
 
             st.markdown("### Discovered lexical-unit groups")
 
             for cluster_number, cluster_words_list in clusters.items():
 
                 with st.expander(
-                    f"Cluster {cluster_number + 1} "
+                    f"{cluster_names[cluster_number]} "
                     f"({len(cluster_words_list)} units)"
                 ):
 
                     st.write(", ".join(cluster_words_list))
 
-            word_to_cluster = {}
-
-            for cluster_number, cluster_words_list in clusters.items():
-
-                for word in cluster_words_list:
-
-                    word_to_cluster[word] = cluster_number
-
-            cluster_labels = [
-                word_to_cluster[record["word"]]
-                for record in records
-            ]
-
+            record_for = {record["word"]: record for record in records}
             fig = go.Figure()
 
-            fig.add_trace(
-                go.Scatter3d(
-                    x=[r["x"] for r in records],
-                    y=[r["y"] for r in records],
-                    z=[r["z"] for r in records],
-                    mode="markers",
-                    text=[r["word"] for r in records],
-                    hovertemplate=(
-                        "<b>%{text}</b><br>"
-                        "Cluster: %{marker.color}"
-                        "<extra></extra>"
-                    ),
-                    marker=dict(
-                        size=6,
-                        color=cluster_labels,
-                        colorscale="Turbo",
-                        opacity=0.9,
-                        colorbar=dict(
-                            title="Cluster"
+            for cluster_number, cluster_words_list in sorted(clusters.items()):
+
+                members = [record_for[word] for word in cluster_words_list]
+
+                fig.add_trace(
+                    go.Scatter3d(
+                        x=[r["x"] for r in members],
+                        y=[r["y"] for r in members],
+                        z=[r["z"] for r in members],
+                        mode="markers",
+                        name=cluster_names[cluster_number],
+                        text=cluster_words_list,
+                        hovertemplate="<b>%{text}</b><extra></extra>",
+                        marker=dict(
+                            size=5,
+                            color=CLUSTER_COLORS[cluster_number],
+                            opacity=0.9
                         )
                     )
                 )
-            )
 
             fig = style_3d_figure(fig, 650)
 
@@ -1129,7 +1131,7 @@ with tabs[4]:
 
             st.plotly_chart(
                 fig,
-                use_container_width=True
+                width="stretch"
             )
 
             st.caption(
@@ -1242,7 +1244,7 @@ with tabs[5]:
                         x=[r["x"] for r in context_records],
                         y=[r["y"] for r in context_records],
                         z=[r["z"] for r in context_records],
-                        mode="lines+markers+text",
+                        mode="markers+text",
                         text=[
                             f"Context {r['context_number']}"
                             for r in context_records
@@ -1257,24 +1259,11 @@ with tabs[5]:
                             "%{customdata[0]}"
                             "<extra></extra>"
                         ),
-                        line=dict(
-                            color="#8c72ff",
-                            width=5
-                        ),
                         marker=dict(
                             size=9,
-                            color=list(
-                                range(1, len(context_records) + 1)
-                            ),
-                            colorscale="Viridis",
+                            color="#338ced",
                             opacity=1,
-                            line=dict(
-                                color="#ffffff",
-                                width=1
-                            ),
-                            colorbar=dict(
-                                title="Context"
-                            )
+                            line=dict(color="#ffffff", width=1)
                         )
                     )
                 )
@@ -1283,10 +1272,50 @@ with tabs[5]:
 
                 st.plotly_chart(
                     fig,
-                    use_container_width=True
+                    width="stretch"
                 )
 
-                st.markdown("### Contextual movement")
+                st.markdown("### How similar is each use?")
+
+                unit_vectors = context_embeddings / np.linalg.norm(
+                    context_embeddings, axis=1, keepdims=True
+                )
+                similarities = unit_vectors @ unit_vectors.T
+                names = [
+                    f"{r['context_number']}. {r['sentence'][:42]}"
+                    + ("…" if len(r["sentence"]) > 42 else "")
+                    for r in context_records
+                ]
+
+                heatmap = go.Figure(
+                    go.Heatmap(
+                        z=similarities, x=names, y=names,
+                        colorscale=[[0, "#101a33"], [1, "#6aabf1"]],
+                        text=np.round(similarities, 2), texttemplate="%{text}",
+                        hovertemplate="%{y}<br>%{x}<br>%{z:.3f}<extra></extra>",
+                        showscale=False
+                    )
+                )
+                heatmap.update_layout(
+                    template="plotly_dark",
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    height=170 + 55 * len(names),
+                    margin=dict(l=0, r=0, t=10, b=0),
+                    yaxis=dict(autorange="reversed")
+                )
+                heatmap.update_xaxes(
+                    tickvals=names,
+                    ticktext=[name.split(".")[0] for name in names],
+                    title="Context number"
+                )
+                st.plotly_chart(heatmap, width="stretch")
+
+                st.caption(
+                    "Lighter squares are closer in meaning. Sentences that use "
+                    "the word in the same sense should form lighter groups."
+                )
+
+                st.markdown("### Compared with the first context")
 
                 for result in movement_results:
 
